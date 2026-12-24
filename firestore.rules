@@ -1,0 +1,197 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTheme(theme) {
+      return theme is string && theme in ['AURORA', 'AMBER', 'EMERALD', 'CRIMSON', 'VIOLET'];
+    }
+
+    function isValidIconPack(pack) {
+      return pack is string && pack in ['MINIMAL', 'MONO', 'NEON', 'GLASS'];
+    }
+
+    function isValidSwipeUp(action) {
+      return action is string && action in ['APP_DRAWER', 'SEARCH', 'MEDIA', 'CONTROL_CENTER'];
+    }
+
+    function isValidSwipeDown(action) {
+      return action is string && action in ['CONTROL_CENTER', 'SEARCH', 'LOCK_SCREEN', 'NOTIFICATIONS'];
+    }
+
+    function isValidDoubleTap(action) {
+      return action is string && action in ['LOCK_SCREEN', 'MEDIA_TOGGLE', 'RAM_BOOST', 'CONTROL_CENTER'];
+    }
+
+    function isValidEqPreset(preset) {
+      return preset is string && preset in ['STUDIO', 'BASS_BOOST', 'VOCAL', 'WARM_VINYL', 'CUSTOM'];
+    }
+
+    function isValidVisualizer(style) {
+      return style is string && style in ['BARS', 'WAVE', 'ORBS'];
+    }
+
+    function isValidEqBands(bands) {
+      return bands is list &&
+             bands.size() == 5 &&
+             bands[0] is int && bands[0] >= -12 && bands[0] <= 12 &&
+             bands[1] is int && bands[1] >= -12 && bands[1] <= 12 &&
+             bands[2] is int && bands[2] >= -12 && bands[2] <= 12 &&
+             bands[3] is int && bands[3] >= -12 && bands[3] <= 12 &&
+             bands[4] is int && bands[4] >= -12 && bands[4] <= 12;
+    }
+
+    function isValidLauncherSettings(data, userId) {
+      return data.userId == userId &&
+             isValidTheme(data.themeName) &&
+             isValidIconPack(data.iconPack) &&
+             data.gridColumns is int && data.gridColumns >= 3 && data.gridColumns <= 6 &&
+             data.ambientDisplay is bool &&
+             data.showTicker is bool &&
+             data.lowRamMode is bool &&
+             isValidSwipeUp(data.swipeUpAction) &&
+             isValidSwipeDown(data.swipeDownAction) &&
+             isValidDoubleTap(data.doubleTapAction) &&
+             isValidEqPreset(data.eqPreset) &&
+             isValidEqBands(data.eqBands) &&
+             isValidVisualizer(data.visualizerStyle) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLayoutBackup(data, userId) {
+      return data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 60 &&
+             isValidTheme(data.themeName) &&
+             isValidIconPack(data.iconPack) &&
+             data.gridColumns is int && data.gridColumns >= 3 && data.gridColumns <= 6 &&
+             data.ambientDisplay is bool &&
+             data.showTicker is bool &&
+             data.lowRamMode is bool &&
+             isValidSwipeUp(data.swipeUpAction) &&
+             isValidSwipeDown(data.swipeDownAction) &&
+             isValidDoubleTap(data.doubleTapAction) &&
+             isValidEqPreset(data.eqPreset) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlaylist(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.mood is string && data.mood.size() <= 40 &&
+             data.trackIds is list && data.trackIds.size() <= 50 &&
+             (data.trackIds.size() == 0 || data.trackIds[0] is string) &&
+             data.offline is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'themeName', 'iconPack', 'gridColumns',
+                         'ambientDisplay', 'showTicker', 'lowRamMode',
+                         'swipeUpAction', 'swipeDownAction', 'doubleTapAction',
+                         'eqPreset', 'eqBands', 'visualizerStyle',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'themeName', 'iconPack', 'gridColumns',
+                         'ambientDisplay', 'showTicker', 'lowRamMode',
+                         'swipeUpAction', 'swipeDownAction', 'doubleTapAction',
+                         'eqPreset', 'eqBands', 'visualizerStyle',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLauncherSettings(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       isValidLauncherSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'themeName', 'iconPack', 'gridColumns',
+                         'ambientDisplay', 'showTicker', 'lowRamMode',
+                         'swipeUpAction', 'swipeDownAction', 'doubleTapAction',
+                         'eqPreset', 'eqBands', 'visualizerStyle', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+
+    match /users/{userId}/backups/{backupId} {
+      allow get: if isOwner(userId) && isValidId(backupId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(backupId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'label', 'themeName', 'iconPack', 'gridColumns',
+                         'ambientDisplay', 'showTicker', 'lowRamMode',
+                         'swipeUpAction', 'swipeDownAction', 'doubleTapAction',
+                         'eqPreset', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'label', 'themeName', 'iconPack', 'gridColumns',
+                         'ambientDisplay', 'showTicker', 'lowRamMode',
+                         'swipeUpAction', 'swipeDownAction', 'doubleTapAction',
+                         'eqPreset', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLayoutBackup(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(backupId) &&
+                       isValidLayoutBackup(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['label', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(backupId);
+    }
+
+    match /users/{userId}/playlists/{playlistId} {
+      allow get: if isOwner(userId) && isValidId(playlistId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(playlistId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'mood', 'trackIds', 'offline', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'mood', 'trackIds', 'offline', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlaylist(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(playlistId) &&
+                       isValidPlaylist(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'mood', 'trackIds', 'offline', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(playlistId);
+    }
+  }
+}

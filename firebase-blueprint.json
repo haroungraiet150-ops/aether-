@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "LauncherSettings": {
+      "title": "LauncherSettings",
+      "description": "Cloud-synced per-user launcher preferences, gestures, theme, icon pack, and EQ settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "themeName": { "type": "string", "enum": ["AURORA", "AMBER", "EMERALD", "CRIMSON", "VIOLET"] },
+        "iconPack": { "type": "string", "enum": ["MINIMAL", "MONO", "NEON", "GLASS"] },
+        "gridColumns": { "type": "integer", "description": "Home screen grid columns (3 to 6)." },
+        "ambientDisplay": { "type": "boolean" },
+        "showTicker": { "type": "boolean" },
+        "lowRamMode": { "type": "boolean" },
+        "swipeUpAction": { "type": "string", "enum": ["APP_DRAWER", "SEARCH", "MEDIA", "CONTROL_CENTER"] },
+        "swipeDownAction": { "type": "string", "enum": ["CONTROL_CENTER", "SEARCH", "LOCK_SCREEN", "NOTIFICATIONS"] },
+        "doubleTapAction": { "type": "string", "enum": ["LOCK_SCREEN", "MEDIA_TOGGLE", "RAM_BOOST", "CONTROL_CENTER"] },
+        "eqPreset": { "type": "string", "enum": ["STUDIO", "BASS_BOOST", "VOCAL", "WARM_VINYL", "CUSTOM"] },
+        "eqBands": { "type": "array", "description": "Five integer EQ band gains (-12 to 12 dB)." },
+        "visualizerStyle": { "type": "string", "enum": ["BARS", "WAVE", "ORBS"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId", "themeName", "iconPack", "gridColumns",
+        "ambientDisplay", "showTicker", "lowRamMode",
+        "swipeUpAction", "swipeDownAction", "doubleTapAction",
+        "eqPreset", "eqBands", "visualizerStyle",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LayoutBackup": {
+      "title": "LayoutBackup",
+      "description": "Named cloud backup snapshot of launcher layout and theme preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "themeName": { "type": "string", "enum": ["AURORA", "AMBER", "EMERALD", "CRIMSON", "VIOLET"] },
+        "iconPack": { "type": "string", "enum": ["MINIMAL", "MONO", "NEON", "GLASS"] },
+        "gridColumns": { "type": "integer" },
+        "ambientDisplay": { "type": "boolean" },
+        "showTicker": { "type": "boolean" },
+        "lowRamMode": { "type": "boolean" },
+        "swipeUpAction": { "type": "string", "enum": ["APP_DRAWER", "SEARCH", "MEDIA", "CONTROL_CENTER"] },
+        "swipeDownAction": { "type": "string", "enum": ["CONTROL_CENTER", "SEARCH", "LOCK_SCREEN", "NOTIFICATIONS"] },
+        "doubleTapAction": { "type": "string", "enum": ["LOCK_SCREEN", "MEDIA_TOGGLE", "RAM_BOOST", "CONTROL_CENTER"] },
+        "eqPreset": { "type": "string", "enum": ["STUDIO", "BASS_BOOST", "VOCAL", "WARM_VINYL", "CUSTOM"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId", "label", "themeName", "iconPack", "gridColumns",
+        "ambientDisplay", "showTicker", "lowRamMode",
+        "swipeUpAction", "swipeDownAction", "doubleTapAction",
+        "eqPreset", "createdAt", "updatedAt"
+      ]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "Cloud-synced user playlist with offline flag and track identifiers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mood": { "type": "string" },
+        "trackIds": { "type": "array", "description": "Bounded list of track IDs (max 50)." },
+        "offline": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "mood", "trackIds", "offline", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/LauncherSettings" },
+      "description": "Per-user live launcher settings document (doc id 'current')."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/LayoutBackup" },
+      "description": "Per-user named layout backup snapshots."
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/Playlist" },
+      "description": "Per-user synced audio playlists."
+    }
+  }
+}

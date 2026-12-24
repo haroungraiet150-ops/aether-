@@ -1,0 +1,6 @@
+{
+  "name": "Aether",
+  "description": "Lightweight Android home launcher with control center, ambient lock screen, lossless hi-fi media player, synced lyrics, AI smart recommendations, and cloud layout backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
